@@ -7,10 +7,10 @@ import Foundation
 import SystemConfiguration
 
 enum Env {
-    static let version = "1.3.0"
+    static let version = "1.3.1"
     /// Version of the helper scripts the Mac hands out (VERSION in edgeflow-helper.py/.ps1).
     /// Separate from the app's, so an app-only release doesn't ask to update the helpers.
-    static let helperVersion = "1.2.2"
+    static let helperVersion = "1.2.7"
     static let home = FileManager.default.homeDirectoryForCurrentUser
     static let dfDir = home.appendingPathComponent("Library/Deskflow")
     static let fxDir = dfDir.appendingPathComponent("fx")

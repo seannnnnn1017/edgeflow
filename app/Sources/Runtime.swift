@@ -139,6 +139,7 @@ final class CoreRunner {
     private(set) var lastExit: Date?
 
     var isRunning: Bool { q.sync { proc?.isRunning == true } }
+    var pid: Int32 { q.sync { proc?.isRunning == true ? proc!.processIdentifier : 0 } }
 
     func start() { q.async { self.wanted = true; self.launch() } }
 

@@ -50,6 +50,7 @@ final class Engine: ObservableObject {
 
     let core = CoreRunner()
     let charge = ChargeWatcher()
+    let caps = CapsBridge()
     let clipboard = ClipboardBridge()
     let logs = LogWatcher()
     let discovery = Discovery()
@@ -91,6 +92,13 @@ final class Engine: ObservableObject {
         applyRuntime(cfg)
 
         charge.start()
+        caps.active = { [weak self] in
+            guard let self, !self.config.paused, self.config.ime == "caps",
+                  let a = self.logs.activeScreen, a != Env.macScreen,
+                  let c = self.here.first(where: { $0.screen == a }) else { return false }
+            return self.config.keys(for: c)
+        }
+        caps.start(corePid: { [weak self] in self?.core.pid ?? 0 })
         clipboard.onDesktopAccess = { [weak self] ok in DispatchQueue.main.async { self?.perms["desk"] = ok ? .ok : .deny } }
         if cfg.setupDone { clipboard.start() }
         logs.onChange = { [weak self] in self?.refreshStatus() }

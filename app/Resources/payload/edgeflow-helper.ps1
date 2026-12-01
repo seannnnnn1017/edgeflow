@@ -31,7 +31,7 @@ using System.Windows.Forms;
 
 public static class EF
 {
-    public const string Version = "1.2.2";
+    public const string Version = "1.2.7";
     static string Dir, CoreExe, CoreDir, ConfPath, LogPath;
     static Dictionary<string, object> Dev;
     static Dictionary<string, object> Cfg = new Dictionary<string, object>();

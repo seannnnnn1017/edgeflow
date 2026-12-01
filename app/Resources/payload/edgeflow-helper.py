@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.2.2"
+VERSION = "1.2.7"
 DIR = Path(__file__).resolve().parent
 DEVICE = json.loads((DIR / "device.json").read_text())
 CONFIG = DIR / "config.json"
@@ -48,9 +48,10 @@ def apply_keys(c):
     gs("org.gnome.shell.keybindings", "screenshot", "['<Shift>Print', '<Ctrl><Shift>3']" if on else "['<Shift>Print']")
     gs("org.gnome.shell.keybindings", "show-screenshot-ui",
        "['Print', '<Ctrl><Shift>4', '<Ctrl><Shift>5', '<Ctrl><Super><Shift>4']" if on else "['Print']")
-    # 中/英: 新酷音's own toggle key, or ⌃Space (arrives as Super+Space) to switch input sources
-    gs("org.freedesktop.IBus.Chewing", "chi-eng-mode-toggle",
-       {"caps": "caps_lock", "shift": "shift"}.get(ime, "shift") if on else "shift")
+    # 中/英 with 新酷音: Shift. The Mac turns its Caps Lock (中/英) tap into a lone Shift
+    # (Caps Lock itself doesn't come through when it switches input sources on the Mac).
+    # ⌃Space (arrives as Super+Space) switches input sources instead.
+    gs("org.freedesktop.IBus.Chewing", "chi-eng-mode-toggle", "shift")
     if on and ime == "ctrlspace":
         gs("org.gnome.desktop.wm.keybindings", "switch-input-source", "['<Super>space', '<Control>space']")
 
@@ -457,6 +458,7 @@ def on_owner_change(_clip, _event):
 
 
 CLIP.connect("owner-change", on_owner_change)
+apply_keys(cfg)   # also after an update that changed how keys are set up
 read_monitors()
 threading.Thread(target=poll_loop, daemon=True).start()
 start_deskflow()
