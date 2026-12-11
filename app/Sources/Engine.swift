@@ -139,6 +139,7 @@ final class Engine: ObservableObject {
         charge.soundOn = c.chargeSound && c.soundEnabled && c.delay >= 0.05 && !c.paused
         charge.glowOn = c.chargeGlow && c.effectEnabled && c.delay >= 0.05 && !c.paused
         charge.delay = c.delay
+        charge.needShift = c.needShift
         charge.color = NSColor(srgbRed: c.color[0], green: c.color[1], blue: c.color[2], alpha: 1)
         charge.depth = max(40, c.glow)
         charge.keepIfHeld = max(0.08, c.delay * 0.8)

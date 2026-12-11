@@ -196,6 +196,7 @@ struct MainView: View {
             CardHeader(icon: "hand.draw", title: T("sec_feel"))
             SliderRow(label: T("resist"), desc: T("resist_d"), value: $engine.config.delay, range: 0...1.5, step: 0.05,
                       format: { $0 < 0.05 ? T("none") : String(format: "%.2f %@", $0, T("sec")) })
+            ToggleRow(label: T("needshift"), desc: T("needshift_d"), on: $engine.config.needShift)
             ToggleRow(label: T("charge"), desc: T("charge_d"), on: $engine.config.chargeSound)
                 .disabled(!engine.config.soundEnabled || engine.config.delay < 0.05)
                 .opacity(!engine.config.soundEnabled || engine.config.delay < 0.05 ? 0.4 : 1)

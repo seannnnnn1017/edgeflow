@@ -24,6 +24,9 @@ enum DeskflowConf {
                          "enterCommand": "\"\(fx)/edge-fx \(fx)/return.wav auto\"", "processMode": "0"])
         ini.remove("core", "interface")
         ini.set("security", ["tlsEnabled": "true", "checkPeerFingerprints": "true"])
+        // "hold Shift to cross": the cursor starts locked to its screen; the Shift rule in the
+        // layout's options unlocks it while Shift is held
+        ini.set("server", ["defaultLockToComputerState": "\(cfg.needShift)", "disableLockToComputer": "false"])
         ini.set("server", ["externalConfig": "true", "externalConfigFile": Env.serverConf.path,
                            "enableSwitchDelay": "\(cfg.delay >= 0.05)", "switchDelay": "\(Int((cfg.delay * 1000).rounded()))",
                            "enableClipboard": "\(cfg.clipboard)", "clipboardSize": "64"])
@@ -41,7 +44,8 @@ enum DeskflowConf {
         if text != old { try? text.write(to: Env.deskflowConf, atomically: true, encoding: .utf8); changed = true }
 
         // 2. layout: each computer on its side of the Mac
-        var links = "section: options\nend\n\nsection: links\n\t\(mac):\n"
+        let shiftRule = cfg.needShift ? "\tkeystroke(Shift) = lockCursorToScreen(off) ; lockCursorToScreen(on)\n" : ""
+        var links = "section: options\n\(shiftRule)end\n\nsection: links\n\t\(mac):\n"
         // with several screens over there, the Mac's whole edge meets just part of theirs
         func pct(_ r: (Double, Double)?) -> String {
             guard let r else { return "" }
@@ -228,6 +232,7 @@ final class LogWatcher {
 final class ChargeWatcher {
     var soundOn = true
     var glowOn = true
+    var needShift = false
     var delay: Double = 0.25
     var keepIfHeld: TimeInterval = 0.2
     var volume: Float = 0.6
@@ -275,7 +280,7 @@ final class ChargeWatcher {
             edgeSince = nil; return
         }
         let m = NSEvent.mouseLocation
-        if let side = edge(m) {
+        if let side = edge(m), !needShift || NSEvent.modifierFlags.contains(.shift) {
             if edgeSince == nil && armed {
                 edgeSince = Date(); armed = false
                 if soundOn, let sound { sound.stop(); sound.currentTime = 0; sound.volume = volume; sound.play() }

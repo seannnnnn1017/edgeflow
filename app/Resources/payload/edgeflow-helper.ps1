@@ -31,7 +31,7 @@ using System.Windows.Forms;
 
 public static class EF
 {
-    public const string Version = "1.2.7";
+    public const string Version = "1.2.9";
     static string Dir, CoreExe, CoreDir, ConfPath, LogPath;
     static Dictionary<string, object> Dev;
     static Dictionary<string, object> Cfg = new Dictionary<string, object>();
@@ -51,11 +51,30 @@ public static class EF
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("winmm.dll")] static extern int waveOutSetVolume(IntPtr h, uint v);
 
+    static string LogFile;
+
+    /// %LOCALAPPDATA%\Edgeflow\helper.log: starts, restarts, commands and errors.
+    public static void Log(string s)
+    {
+        try { File.AppendAllText(LogFile, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + s + "\r\n"); } catch { }
+    }
+
     public static void Run(string dir)
     {
+        LogFile = Path.Combine(dir, "helper.log");
+        try { if (new FileInfo(LogFile).Length > 256 * 1024) File.Delete(LogFile); } catch { }
         bool fresh;
         var mutex = new Mutex(true, "EdgeflowHelper", out fresh);
-        if (!fresh) return;
+        if (!fresh)
+        {
+            // after an update the old helper may not have quit yet: wait for it
+            try { fresh = mutex.WaitOne(20000); } catch (AbandonedMutexException) { fresh = true; }
+            if (!fresh) { Log("another helper is running, exiting"); return; }
+        }
+        Log("start " + Version);
+        AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("crash: " + e.ExceptionObject);
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (s, e) => Log("error: " + e.Exception);
         SetProcessDPIAware();
         Dir = dir;
         CoreDir = Path.Combine(dir, "deskflow");
@@ -230,7 +249,8 @@ public static class EF
         bool soundOn = baseOn && B("chargeSound", true) && B("soundEnabled", true);
         bool glowOn = baseOn && B("chargeGlow", true) && B("effectEnabled", true);
         var pos = Cursor.Position;
-        if ((soundOn || glowOn) && AtEdge(pos))
+        bool shiftOk = !B("needShift", false) || (Control.ModifierKeys & Keys.Shift) != 0;
+        if ((soundOn || glowOn) && shiftOk && AtEdge(pos))
         {
             if (EdgeSince == null && Armed)
             {
@@ -347,6 +367,7 @@ public static class EF
 
     static void Command(string cmd, Dictionary<string, object> data)
     {
+        Log("command " + cmd);
         if (cmd == "preview") Arrive(true);
         else if (cmd == "restart") StopCore();
         else if (cmd == "update") SelfUpdate(data);
@@ -367,12 +388,13 @@ public static class EF
                 if (Sha(blob) == (string)want) File.WriteAllBytes(Path.Combine(Dir, name), blob);
             }
         }
-        catch { return; }
+        catch (Exception e) { Log("update failed: " + e.Message); return; }
         Restart();
     }
 
     static void Restart()
     {
+        Log("restarting");
         StopCore();
         Tray.Visible = false;
         Process.Start("wscript.exe", "\"" + Path.Combine(Dir, "edgeflow.vbs") + "\"");

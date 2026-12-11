@@ -92,6 +92,7 @@ extension Computer {
 
 struct FXConfig: Codable, Equatable {
     var delay: Double = 0.25
+    var needShift: Bool = false        // cross only while Shift is held (on top of the delay)
     var chargeSound: Bool = true
     var soundEnabled: Bool = true
     var volume: Double = 0.6
@@ -116,7 +117,7 @@ struct FXConfig: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = FXConfig()
         func v<T: Decodable>(_ k: CodingKeys, _ def: T) -> T { ((try? c.decodeIfPresent(T.self, forKey: k)) ?? nil) ?? def }
-        delay = v(.delay, d.delay); chargeSound = v(.chargeSound, d.chargeSound)
+        delay = v(.delay, d.delay); needShift = v(.needShift, d.needShift); chargeSound = v(.chargeSound, d.chargeSound)
         soundEnabled = v(.soundEnabled, d.soundEnabled); volume = v(.volume, d.volume)
         theme = v(.theme, d.theme); effectEnabled = v(.effectEnabled, d.effectEnabled)
         color = v(.color, d.color); duration = v(.duration, d.duration); glow = v(.glow, d.glow)
@@ -136,7 +137,7 @@ struct FXConfig: Codable, Equatable {
     /// What the helper on one computer needs (written to its config.json).
     func deviceConfig(for c: Computer, serverIP: String, wavHashes: [String: String]) -> [String: Any] {
         [
-            "delay": delay, "chargeSound": chargeSound, "soundEnabled": soundEnabled, "volume": volume,
+            "delay": delay, "needShift": needShift, "chargeSound": chargeSound, "soundEnabled": soundEnabled, "volume": volume,
             "theme": theme, "effectEnabled": effectEnabled, "color": color, "duration": duration,
             "glow": glow, "ripple": ripple, "chargeGlow": chargeGlow, "clipboard": clipboard,
             "edge": c.side.opposite.rawValue, "keys": keys(for: c), "ime": ime,

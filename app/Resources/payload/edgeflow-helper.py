@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.2.7"
+VERSION = "1.2.9"
 DIR = Path(__file__).resolve().parent
 DEVICE = json.loads((DIR / "device.json").read_text())
 CONFIG = DIR / "config.json"
@@ -412,7 +412,9 @@ def charge_tick():
     display = Gdk.Display.get_default()
     _, x, y = display.get_default_seat().get_pointer().get_position()
     mon = display.get_monitor_at_point(x, y).get_geometry()
-    if (sound_on or glow_on) and mtime is not None and at_edge(x, y, mon):
+    shift_ok = not cfg.get("needShift") or bool(
+        Gdk.Keymap.get_for_display(display).get_modifier_state() & Gdk.ModifierType.SHIFT_MASK)
+    if (sound_on or glow_on) and mtime is not None and shift_ok and at_edge(x, y, mon):
         if st["since"] is None and st["armed"]:
             st["since"] = time.monotonic()
             st["armed"] = False
